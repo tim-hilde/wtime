@@ -1,0 +1,17 @@
+[project]
+name = "wtime"
+version = "0.1.0"
+dependencies = [
+    "aw-client>=0.5.15",
+    "fastapi>=0.116.1",
+    "openai>=1.101.0",
+    "python-multipart>=0.0.20",
+    "tomlkit>=0.13.3",
+    "uvicorn>=0.35.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=8.4.1",
+]

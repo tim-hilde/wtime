@@ -1,0 +1,6 @@
+data/*
+
+.DS_Store
+\n/data/
+
+__pycache__

@@ -1,0 +1,25 @@
+# Configuration for the wtime processing script
+
+[settings]
+# Minimum duration in seconds for an activity to be considered relevant
+min_duration_seconds = 60
+
+[paths]
+# Directory to store the processed, enriched CSV files.
+output_dir = "data/processed/"
+
+[services]
+# Base URL for the OpenAI-compatible LLM server (e.g., LM Studio)
+llm_base_url = "http://localhost:1234/v1"
+llm_api_key = "not-needed"
+llm_model = "local-model"
+
+[activitywatch]
+# Bucket IDs to fetch events from.
+# The {hostname} placeholder will be replaced with the actual hostname.
+bucket_mapping = [
+    { source = "browser", id = "aw-watcher-web-chrome" },
+    { source = "tmux", id = "aw-watcher-tmux-editor" },
+    # For the window watcher, we search for 'code' in the app name to identify vscode.
+    { source = "vscode", id = "aw-watcher-window_{hostname}" }
+]
