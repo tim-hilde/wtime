@@ -1,25 +1,25 @@
-# Configuration for the wtime processing script
-
 [settings]
-# Minimum duration in seconds for an activity to be considered relevant
 min_duration_seconds = 60
+projects = ["SoVD", "AIAMO", "teqrag/teqmind/private_gpt", "sbi", "wichmann"]
 
 [paths]
-# Directory to store the processed, enriched CSV files.
+input_path = "data/raw/StempelUhr-*.csv"
 output_dir = "data/processed/"
 
+[activitywatch]
+bucket_mapping = [
+    {id = "aw-watcher-window_{hostname}", source = "window"},
+    {id = "aw-watcher-afk_{hostname}", source = "afk"},
+    {id = "aw-watcher-vscode_{hostname}", source = "vscode"},
+    {id = "aw-watcher-web-chrome_{hostname}", source = "browser"},
+    {id = "aw-watcher-web-firefox_{hostname}", source = "browser"},
+    {id = "aw-watcher-web-brave_{hostname}", source = "browser"},
+    {id = "aw-watcher-tmux_{hostname}", source = "tmux"},
+]
+client_host = "localhost"
+client_port = 5600
+
 [services]
-# Base URL for the OpenAI-compatible LLM server (e.g., LM Studio)
 llm_base_url = "http://localhost:1234/v1"
 llm_api_key = "not-needed"
 llm_model = "local-model"
-
-[activitywatch]
-# Bucket IDs to fetch events from.
-# The {hostname} placeholder will be replaced with the actual hostname.
-bucket_mapping = [
-    { source = "browser", id = "aw-watcher-web-chrome" },
-    { source = "tmux", id = "aw-watcher-tmux-editor" },
-    # For the window watcher, we search for 'code' in the app name to identify vscode.
-    { source = "vscode", id = "aw-watcher-window_{hostname}" }
-]

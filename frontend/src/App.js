@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 
 function App() {
@@ -6,6 +6,10 @@ function App() {
   const [projects, setProjects] = useState('');
   const [message, setMessage] = useState('');
   const [downloadLink, setDownloadLink] = useState('');
+  const [taskId, setTaskId] = useState(null);
+  const [skipLlm, setSkipLlm] = useState(false);
+
+  const pollingInterval = useRef(null);
 
   const handleFileChange = (event) => {
     setSelectedFile(event.target.files[0]);
@@ -15,10 +19,51 @@ function App() {
     setProjects(event.target.value);
   };
 
+  const handleSkipLlmChange = (event) => {
+    setSkipLlm(event.target.checked);
+  };
+
+  const checkStatus = async (id) => {
+    try {
+      const response = await fetch(`http://localhost:8000/status/${id}`);
+      if (response.ok) {
+        const data = await response.json();
+        if (data.status === 'completed') {
+          setDownloadLink(`http://localhost:8000/download/${id}`);
+          setMessage('Processing complete! Click the link to download.');
+          clearInterval(pollingInterval.current);
+          setTaskId(null);
+        } else if (data.status === 'error') {
+          setMessage(`Error during processing: ${data.error}`);
+          clearInterval(pollingInterval.current);
+          setTaskId(null);
+        }
+      } else {
+        setMessage('Error checking status.');
+        clearInterval(pollingInterval.current);
+        setTaskId(null);
+      }
+    } catch (error) {
+      setMessage(`Network error while checking status: ${error.message}`);
+      clearInterval(pollingInterval.current);
+      setTaskId(null);
+    }
+  };
+
+  useEffect(() => {
+    if (taskId) {
+      pollingInterval.current = setInterval(() => {
+        checkStatus(taskId);
+      }, 5000); // Poll every 5 seconds
+    }
+    return () => clearInterval(pollingInterval.current);
+  }, [taskId]);
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setMessage('Processing...');
     setDownloadLink('');
+    setTaskId(null);
 
     if (!selectedFile) {
       setMessage('Please select a CSV file.');
@@ -27,8 +72,8 @@ function App() {
 
     const formData = new FormData();
     formData.append('file', selectedFile);
+    formData.append('skip_llm', skipLlm);
     
-    // Split projects by comma and trim whitespace
     const projectArray = projects.split(',').map(p => p.trim()).filter(p => p.length > 0);
     projectArray.forEach(p => formData.append('projects', p));
 
@@ -39,10 +84,9 @@ function App() {
       });
 
       if (response.ok) {
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        setDownloadLink(url);
-        setMessage('Processing complete! Click the link to download.');
+        const data = await response.json();
+        setTaskId(data.task_id);
+        setMessage('File upload successful. Processing started... This may take a while.');
       } else {
         const errorText = await response.text();
         setMessage(`Error: ${response.status} - ${errorText}`);
@@ -78,8 +122,18 @@ function App() {
               placeholder="Projekt A, Internes Meeting, Kunden-Support"
               value={projects}
               onChange={handleProjectsChange}
-              required
+              required={!skipLlm}
             ></textarea>
+          </div>
+          <div className="form-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={skipLlm}
+                onChange={handleSkipLlmChange}
+              />
+              Nur CSV transformieren (LLM überspringen)
+            </label>
           </div>
           <button type="submit">Verarbeiten</button>
         </form>
